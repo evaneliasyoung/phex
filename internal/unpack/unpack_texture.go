@@ -2,13 +2,12 @@ package unpack
 
 import (
 	"fmt"
-	"image"
 	"os"
 	"path/filepath"
 	"sync"
 
+	"github.com/evaneliasyoung/phex/internal/imageutil"
 	"github.com/evaneliasyoung/phex/internal/phaser"
-	_ "golang.org/x/image/webp"
 )
 
 func (unpacker Unpacker) UnpackTexture(tex phaser.Texture, reporter ProgressReporter) error {
@@ -19,7 +18,7 @@ func (unpacker Unpacker) UnpackTexture(tex phaser.Texture, reporter ProgressRepo
 		return fmt.Errorf("failed to open texture sheet: %w", err)
 	}
 
-	img, _, err := image.Decode(sheetFile)
+	img, err := imageutil.Decode(sheetFile)
 	if err != nil {
 		return fmt.Errorf("failed to decode texture sheet: %w", err)
 	}

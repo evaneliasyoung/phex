@@ -7,18 +7,13 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
-	_ "image/gif"
-	_ "image/jpeg"
-	_ "image/png"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/evaneliasyoung/phex/internal/imageutil"
 	"github.com/h2non/filetype"
 	"github.com/h2non/filetype/matchers"
-	_ "golang.org/x/image/bmp"
-	_ "golang.org/x/image/tiff"
-	_ "golang.org/x/image/webp"
 )
 
 type Sprite struct {
@@ -37,7 +32,7 @@ func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to open %s: %w", path, err)
 		}
-		img, _, err := image.Decode(f)
+		img, err := imageutil.Decode(f)
 		_ = f.Close()
 		if err != nil {
 			return nil, fmt.Errorf("failed to decode %s: %w", path, err)

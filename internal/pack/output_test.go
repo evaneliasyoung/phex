@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/evaneliasyoung/phex/internal/imageutil"
 	"github.com/evaneliasyoung/phex/internal/pack"
 	"github.com/evaneliasyoung/phex/internal/phaser"
 	_ "golang.org/x/image/webp"
@@ -51,7 +52,7 @@ func TestSaveSheetsPreservesTransparentRGB(t *testing.T) {
 		}
 	}()
 
-	img, _, err := image.Decode(f)
+	img, err := imageutil.Decode(f)
 	if err != nil {
 		t.Fatalf("failed to decode saved sheet: %v", err)
 	}
@@ -212,7 +213,7 @@ func decodeAtlasSheet(t *testing.T, path string) image.Image {
 		}
 	}()
 
-	sheetImage, _, err := image.Decode(sheetFile)
+	sheetImage, err := imageutil.Decode(sheetFile)
 	if err != nil {
 		t.Fatalf("failed to decode atlas sheet: %v", err)
 	}
