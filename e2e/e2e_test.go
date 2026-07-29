@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -16,7 +17,7 @@ func TestPackAndUnpackWinterBirds(t *testing.T) {
 	repoRoot := filepath.Dir(mustAbs(t, "."))
 	fixtureDir := filepath.Join(repoRoot, "e2e", "winter-birds")
 	workDir := t.TempDir()
-	bin := filepath.Join(workDir, "phex")
+	bin := filepath.Join(workDir, "phex"+executableSuffix())
 	atlasDir := filepath.Join(workDir, "atlas")
 	unpackedDir := filepath.Join(workDir, "unpacked")
 
@@ -47,6 +48,13 @@ func TestPackAndUnpackWinterBirds(t *testing.T) {
 		name := filepath.Base(source)
 		assertImagesEqual(t, source, filepath.Join(unpackedDir, name))
 	}
+}
+
+func executableSuffix() string {
+	if runtime.GOOS == "windows" {
+		return ".exe"
+	}
+	return ""
 }
 
 func run(t *testing.T, bin string, args ...string) {
