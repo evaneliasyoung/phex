@@ -61,6 +61,10 @@ func findImageFiles(root string) ([]string, error) {
 }
 
 func RunPack(inputDir, outputDir, packName string, options pack.PackOptions) error {
+	if err := options.Validate(); err != nil {
+		return err
+	}
+
 	files, err := findImageFiles(inputDir)
 	if err != nil {
 		return fmt.Errorf("failed to list input directory: %w", err)
@@ -81,7 +85,7 @@ func RunPack(inputDir, outputDir, packName string, options pack.PackOptions) err
 		return fmt.Errorf("failed to create output directory: %w", err)
 	}
 
-	sprites, err := pack.LoadImages(inputDir, files, options.Trim)
+	sprites, err := pack.LoadImages(inputDir, files, options)
 	if err != nil {
 		return fmt.Errorf("failed to load input images: %w", err)
 	}

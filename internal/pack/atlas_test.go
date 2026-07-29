@@ -84,7 +84,7 @@ func TestPackSpritesEmptySpritesProducesUnitSheet(t *testing.T) {
 	}
 }
 
-func TestPackSpritesWithHeuristicAcceptsAllChoices(t *testing.T) {
+func TestPackSpritesAcceptsAllChoices(t *testing.T) {
 	choices := []string{
 		"best",
 		"short-side-fit",
@@ -104,7 +104,7 @@ func TestPackSpritesWithHeuristicAcceptsAllChoices(t *testing.T) {
 			}
 			packed, sheets, err := pack.PackSprites(sprites, opts)
 			if err != nil {
-				t.Fatalf("PackSpritesWithHeuristic returned error: %v", err)
+				t.Fatalf("PackSprites returned error: %v", err)
 			}
 			if len(packed) != len(sprites) || len(sheets) != 1 {
 				t.Fatalf("expected two packed sprites on one sheet, got %d sprites on %d sheets", len(packed), len(sheets))
@@ -113,7 +113,7 @@ func TestPackSpritesWithHeuristicAcceptsAllChoices(t *testing.T) {
 	}
 }
 
-func TestPackSpritesWithHeuristicRejectsUnknownChoice(t *testing.T) {
+func TestPackSpritesRejectsUnknownChoice(t *testing.T) {
 	opts := pack.DefaultPackOptions()
 	opts.Heuristic = "unknown"
 	_, _, err := pack.PackSprites(nil, opts)

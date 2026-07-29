@@ -80,6 +80,7 @@ Pack-specific:
 | `-p, --padding <px>`   | Padding pixels between sprites in the sheet; 0 may cause edge bleed                                         | `1`      |
 | `-n, --name <base>`    | The name of the sprite sheets and the atlas file (e.g., `atlas.json`, `atlas.webp`)                         | `atlas`  |
 | `--no-trim`            | Keep transparent borders around sprites                                                                     | disabled |
+| `--trim-threshold <n>` | Alpha values below this are transparent when trimming; must be from `1` to `255`                            | `1`      |
 | `--no-dedupe`          | Keep identical sprites as separate frames                                                                   | disabled |
 | `--heuristic <name>`   | Packing heuristic: `best`, `short-side-fit`, `long-side-fit`, `area-fit`, `bottom-left`, or `contact-point` | `best`   |
 

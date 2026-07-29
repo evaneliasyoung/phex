@@ -25,12 +25,12 @@ type Sprite struct {
 	Hash       string
 }
 
-func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
-	return LoadImages(root, paths, true)
-}
-
 // LoadImages loads images from paths and optionally trims transparent borders.
-func LoadImages(root string, paths []string, trim bool) ([]*Sprite, error) {
+func LoadImages(root string, paths []string, options PackOptions) ([]*Sprite, error) {
+	if err := options.Validate(); err != nil {
+		return nil, err
+	}
+
 	var sprites []*Sprite
 	for _, path := range paths {
 		f, err := os.Open(path)
@@ -47,8 +47,8 @@ func LoadImages(root string, paths []string, trim bool) ([]*Sprite, error) {
 		draw.Draw(nrgba, nrgba.Bounds(), img, img.Bounds().Min, draw.Src)
 
 		trimmed, bounds, wasTrimmed := nrgba, nrgba.Bounds(), false
-		if trim {
-			trimmed, bounds, wasTrimmed = trimNRGBA(nrgba)
+		if options.Trim {
+			trimmed, bounds, wasTrimmed = trimNRGBA(nrgba, uint8(options.TrimThreshold))
 		}
 		hash := hashImage(trimmed)
 
@@ -73,7 +73,7 @@ func LoadImages(root string, paths []string, trim bool) ([]*Sprite, error) {
 	return sprites, nil
 }
 
-func trimNRGBA(img *image.NRGBA) (*image.NRGBA, image.Rectangle, bool) {
+func trimNRGBA(img *image.NRGBA, threshold uint8) (*image.NRGBA, image.Rectangle, bool) {
 	b := img.Bounds()
 	minX, minY := b.Max.X, b.Max.Y
 	maxX, maxY := b.Min.X-1, b.Min.Y-1
@@ -82,7 +82,7 @@ func trimNRGBA(img *image.NRGBA) (*image.NRGBA, image.Rectangle, bool) {
 		row := img.Pix[(y-b.Min.Y)*img.Stride : (y-b.Min.Y+1)*img.Stride]
 		for x := b.Min.X; x < b.Max.X; x++ {
 			a := row[(x-b.Min.X)*4+3]
-			if a != 0 {
+			if a >= threshold {
 				minX = min(x, minX)
 				maxX = max(x, maxX)
 				minY = min(y, minY)

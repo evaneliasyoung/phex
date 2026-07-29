@@ -34,8 +34,6 @@ func contains(a, b image.Rectangle) bool {
 	return a.Min.X <= b.Min.X && a.Min.Y <= b.Min.Y && a.Max.X >= b.Max.X && a.Max.Y >= b.Max.Y
 }
 
-// PackSpritesWithHeuristic packs sprites using one MaxRects heuristic, or every
-// supported heuristic when heuristic is "best".
 func PackSprites(sprites []*Sprite, options PackOptions) ([]*PackedSprite, []*Sheet, error) {
 	variants := [][]*Sprite{
 		sortSprites(sprites, lessByMaxSideThenArea),

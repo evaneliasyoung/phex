@@ -44,6 +44,7 @@ func init() {
 	packCmd.Flags().IntVarP(&packOptions.MaxSize, "maxsize", "m", packOptions.MaxSize, "Maximum width/height of output sheets")
 	packCmd.Flags().IntVarP(&packOptions.Padding, "padding", "p", packOptions.Padding, "Padding pixels between sprites in the sheet")
 	packCmd.Flags().BoolVar(&noTrim, "no-trim", false, "Keep transparent borders around sprites")
+	packCmd.Flags().IntVar(&packOptions.TrimThreshold, "trim-threshold", packOptions.TrimThreshold, "Alpha threshold for trimming (1-255); lower values are transparent")
 	packCmd.Flags().BoolVar(&noDedupe, "no-dedupe", false, "Keep identical sprites as separate frames")
 	packCmd.Flags().StringVar(&packOptions.Heuristic, "heuristic", packOptions.Heuristic, "Packing heuristic: best, short-side-fit, long-side-fit, area-fit, bottom-left, or contact-point")
 }
