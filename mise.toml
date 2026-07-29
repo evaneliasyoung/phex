@@ -29,7 +29,10 @@ run = "govulncheck ./..."
 run = "golangci-lint-v2 run --path-mode=abs --show-stats=true --output.text.path=stdout"
 
 [tasks.test]
-run = "go test ./... -coverprofile=coverage.out"
+run = "go test . ./cmd/... ./internal/... -coverprofile=coverage.out"
+
+[tasks.e2e]
+run = "go test ./e2e -count=1"
 
 [tasks.check]
 run = ["gofmt -l .", "typos", { task = "vet" }, { task = "test" }]
