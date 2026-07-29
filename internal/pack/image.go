@@ -7,18 +7,13 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
-	_ "image/gif"
-	_ "image/jpeg"
-	_ "image/png"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/evaneliasyoung/phex/internal/imageutil"
 	"github.com/h2non/filetype"
 	"github.com/h2non/filetype/matchers"
-	_ "golang.org/x/image/bmp"
-	_ "golang.org/x/image/tiff"
-	_ "golang.org/x/image/webp"
 )
 
 type Sprite struct {
@@ -30,14 +25,19 @@ type Sprite struct {
 	Hash       string
 }
 
-func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
+// LoadImages loads images from paths and optionally trims transparent borders.
+func LoadImages(root string, paths []string, options PackOptions) ([]*Sprite, error) {
+	if err := options.Validate(); err != nil {
+		return nil, err
+	}
+
 	var sprites []*Sprite
 	for _, path := range paths {
 		f, err := os.Open(path)
 		if err != nil {
 			return nil, fmt.Errorf("failed to open %s: %w", path, err)
 		}
-		img, _, err := image.Decode(f)
+		img, err := imageutil.Decode(f)
 		_ = f.Close()
 		if err != nil {
 			return nil, fmt.Errorf("failed to decode %s: %w", path, err)
@@ -46,7 +46,10 @@ func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
 		nrgba := image.NewNRGBA(img.Bounds())
 		draw.Draw(nrgba, nrgba.Bounds(), img, img.Bounds().Min, draw.Src)
 
-		trimmed, bounds, wasTrimmed := trimNRGBA(nrgba)
+		trimmed, bounds, wasTrimmed := nrgba, nrgba.Bounds(), false
+		if options.Trim {
+			trimmed, bounds, wasTrimmed = trimNRGBA(nrgba, uint8(options.TrimThreshold))
+		}
 		hash := hashImage(trimmed)
 
 		rel, err := filepath.Rel(root, path)
@@ -70,7 +73,7 @@ func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
 	return sprites, nil
 }
 
-func trimNRGBA(img *image.NRGBA) (*image.NRGBA, image.Rectangle, bool) {
+func trimNRGBA(img *image.NRGBA, threshold uint8) (*image.NRGBA, image.Rectangle, bool) {
 	b := img.Bounds()
 	minX, minY := b.Max.X, b.Max.Y
 	maxX, maxY := b.Min.X-1, b.Min.Y-1
@@ -79,7 +82,7 @@ func trimNRGBA(img *image.NRGBA) (*image.NRGBA, image.Rectangle, bool) {
 		row := img.Pix[(y-b.Min.Y)*img.Stride : (y-b.Min.Y+1)*img.Stride]
 		for x := b.Min.X; x < b.Max.X; x++ {
 			a := row[(x-b.Min.X)*4+3]
-			if a != 0 {
+			if a >= threshold {
 				minX = min(x, minX)
 				maxX = max(x, maxX)
 				minY = min(y, minY)
@@ -133,6 +136,15 @@ func DedupeWithMap(sprites []*Sprite) ([]*Sprite, map[string]string) {
 		unique = append(unique, s)
 	}
 	return unique, alias
+}
+
+// IdentityAliasMap maps every sprite name to itself for non-deduplicated atlases.
+func IdentityAliasMap(sprites []*Sprite) map[string]string {
+	aliases := make(map[string]string, len(sprites))
+	for _, s := range sprites {
+		aliases[s.Name] = s.Name
+	}
+	return aliases
 }
 
 var supportedImage = matchers.Map{

@@ -16,10 +16,7 @@ permissions:
 
 jobs:
   lint:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
 
     steps:
       - name: checkout
@@ -31,9 +28,15 @@ jobs:
           go-version: stable
 
       - name: lint
-        uses: golangci/golangci-lint-action@v8
+        uses: golangci/golangci-lint-action@v9
         with:
           version: latest
+
+      - name: format
+        run: gofmt -l .
+
+      - name: vet
+        run: go vet ./...
 
   test:
     needs: lint
@@ -60,10 +63,11 @@ jobs:
 
       - name: upload coverage artifacts
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: go-coverage
           path: |
             c.out
             coverage.html
           retention-days: 7
+          compression-level: 9

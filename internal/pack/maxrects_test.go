@@ -16,13 +16,17 @@ func makeSprite(name string, w, h int) *Sprite {
 }
 
 func TestPackSpritesProducesValidPacking(t *testing.T) {
+	opts := DefaultPackOptions()
+	opts.MaxSize = 4
+	opts.Padding = 0
+
 	sprites := []*Sprite{
 		makeSprite("strip", 4, 1),
 		makeSprite("square", 2, 2),
 		makeSprite("bar", 2, 1),
 	}
 
-	packed, sheets, err := PackSprites(sprites, 4, 0)
+	packed, sheets, err := PackSprites(sprites, opts)
 	if err != nil {
 		t.Fatalf("PackSprites returned error: %v", err)
 	}
@@ -37,13 +41,17 @@ func TestPackSpritesProducesValidPacking(t *testing.T) {
 }
 
 func TestPackSpritesAllocatesMultipleSheetsWhenRequired(t *testing.T) {
+	opts := DefaultPackOptions()
+	opts.MaxSize = 4
+	opts.Padding = 0
+
 	sprites := []*Sprite{
 		makeSprite("strip", 4, 1),
 		makeSprite("large", 3, 3),
 		makeSprite("extra", 2, 2),
 	}
 
-	packed, sheets, err := PackSprites(sprites, 4, 0)
+	packed, sheets, err := PackSprites(sprites, opts)
 	if err != nil {
 		t.Fatalf("PackSprites returned error: %v", err)
 	}

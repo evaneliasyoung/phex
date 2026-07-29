@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/evaneliasyoung/phex/internal/imageutil"
 	"github.com/evaneliasyoung/phex/internal/pack"
 	"github.com/evaneliasyoung/phex/internal/phaser"
 	_ "golang.org/x/image/webp"
@@ -51,7 +52,7 @@ func TestSaveSheetsPreservesTransparentRGB(t *testing.T) {
 		}
 	}()
 
-	img, _, err := image.Decode(f)
+	img, err := imageutil.Decode(f)
 	if err != nil {
 		t.Fatalf("failed to decode saved sheet: %v", err)
 	}
@@ -63,14 +64,53 @@ func TestSaveSheetsPreservesTransparentRGB(t *testing.T) {
 	}
 }
 
+func TestSaveSheetsRemovesObsoleteAtlasSheets(t *testing.T) {
+	dir := t.TempDir()
+
+	sprite := newPatternSprite("red", image.Rect(0, 0, 1, 1), image.Rect(0, 0, 1, 1), color.NRGBA{R: 255, A: 255})
+	packed := []*pack.PackedSprite{{
+		Sprite:     sprite,
+		SheetIndex: 0,
+		Position:   image.Pt(0, 0),
+	}}
+	sheets := []*pack.Sheet{{
+		Size:    phaser.Size{W: 1, H: 1},
+		Sprites: packed,
+	}}
+
+	for _, name := range []string{"atlas-0.webp", "atlas-1.webp", "atlas-2.webp", "atlas-extra.webp", "other-1.webp"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("stale"), 0o644); err != nil {
+			t.Fatalf("failed to write stale file %s: %v", name, err)
+		}
+	}
+
+	if err := pack.SaveSheets(packed, sheets, "atlas", dir); err != nil {
+		t.Fatalf("SaveSheets returned error: %v", err)
+	}
+
+	for _, name := range []string{"atlas-1.webp", "atlas-2.webp"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatalf("expected %s to be removed, stat error: %v", name, err)
+		}
+	}
+	for _, name := range []string{"atlas-0.webp", "atlas-extra.webp", "other-1.webp"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatalf("expected %s to remain: %v", name, err)
+		}
+	}
+}
+
 func TestSaveOutputFramesLineUpWithMultipleSpritesOnSheet(t *testing.T) {
 	sprites := []*pack.Sprite{
 		newPatternSprite("red", image.Rect(0, 0, 6, 5), image.Rect(1, 2, 4, 4), color.NRGBA{R: 255, A: 255}),
 		newPatternSprite("green", image.Rect(0, 0, 5, 6), image.Rect(2, 1, 4, 5), color.NRGBA{G: 255, A: 255}),
 		newPatternSprite("blue", image.Rect(0, 0, 4, 4), image.Rect(0, 0, 2, 3), color.NRGBA{B: 255, A: 255}),
 	}
+	opts := pack.DefaultPackOptions()
+	opts.MaxSize = 16
+	opts.Padding = 1
 
-	_, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, 16, 1)
+	_, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, opts)
 	if err != nil {
 		t.Fatalf("PackSprites returned error: %v", err)
 	}
@@ -89,8 +129,11 @@ func TestSaveOutputFramesLineUpAcrossMultipleSheets(t *testing.T) {
 		newPatternSprite("wide-blue", image.Rect(0, 0, 4, 2), image.Rect(0, 0, 4, 2), color.NRGBA{B: 255, A: 255}),
 		newPatternSprite("small-yellow", image.Rect(0, 0, 3, 3), image.Rect(0, 0, 2, 2), color.NRGBA{R: 255, G: 255, A: 255}),
 	}
+	opts := pack.DefaultPackOptions()
+	opts.MaxSize = 4
+	opts.Padding = 0
 
-	packed, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, 4, 0)
+	packed, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, opts)
 	if err != nil {
 		t.Fatalf("PackSprites returned error: %v", err)
 	}
@@ -102,12 +145,12 @@ func TestSaveOutputFramesLineUpAcrossMultipleSheets(t *testing.T) {
 	}
 }
 
-func assertSavedAtlasFramesLineUp(t *testing.T, sprites []*pack.Sprite, maxSize, padding int) ([]*pack.PackedSprite, []*pack.Sheet, error) {
+func assertSavedAtlasFramesLineUp(t *testing.T, sprites []*pack.Sprite, options pack.PackOptions) ([]*pack.PackedSprite, []*pack.Sheet, error) {
 	t.Helper()
 
 	dir := t.TempDir()
 
-	packed, sheets, err := pack.PackSprites(sprites, maxSize, padding)
+	packed, sheets, err := pack.PackSprites(sprites, options)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -176,7 +219,7 @@ func decodeAtlasSheet(t *testing.T, path string) image.Image {
 		}
 	}()
 
-	sheetImage, _, err := image.Decode(sheetFile)
+	sheetImage, err := imageutil.Decode(sheetFile)
 	if err != nil {
 		t.Fatalf("failed to decode atlas sheet: %v", err)
 	}

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0
+
+> 2026-07-28
+
+- [[`b13dc98`](https://github.com/evaneliasyoung/phex/commit/b13dc98)] feat: :sparkles: add trim threshold flag to adjust alpha trimming strength
+- [[`be5498f`](https://github.com/evaneliasyoung/phex/commit/be5498f)] feat: :sparkles: add flags for picking the heuristic, disabling trimming, and disabling deduplication
+- [[`a7c1b2a`](https://github.com/evaneliasyoung/phex/commit/a7c1b2a)] ci: :green_heart: add Windows detection to e2e test for CI
+- [[`a8c86d1`](https://github.com/evaneliasyoung/phex/commit/a8c86d1)] build: :wrench: upgrade go to `1.26.5`
+- [[`f481455`](https://github.com/evaneliasyoung/phex/commit/f481455)] build: :arrow_up: upgrade all dependencies
+- [[`7ff8185`](https://github.com/evaneliasyoung/phex/commit/7ff8185)] test: :white_check_mark: add e2e testing with open-source sample data
+- [[`65d2a25`](https://github.com/evaneliasyoung/phex/commit/65d2a25)] fix: :bug: regression in image decoding library
+- [[`4781705`](https://github.com/evaneliasyoung/phex/commit/4781705)] build: :arrow_up: upgrade all dependencies
+- [[`599296c`](https://github.com/evaneliasyoung/phex/commit/599296c)] build: :wrench: move from `task` to `mise`
+- [[`db481e0`](https://github.com/evaneliasyoung/phex/commit/db481e0)] feat: :sparkles: remove obsolete sheets when packing
+- [[`7cd4bfb`](https://github.com/evaneliasyoung/phex/commit/7cd4bfb)] ci: :construction_worker: update `github-script` prior to Node 20 deprecation
+- [[`39d5198`](https://github.com/evaneliasyoung/phex/commit/39d5198)] ci: :construction_worker: upgrade workflows in `release` workflow prior to Node 20 deprecation
+- [[`e9baa6d`](https://github.com/evaneliasyoung/phex/commit/e9baa6d)] ci: :construction_worker: upgrade `upload-artifact` prior to Node 20 deprecation
+- [[`274fd43`](https://github.com/evaneliasyoung/phex/commit/274fd43)] ci: :construction_worker: upgrade `golangci-lint-action` prior to Node 20 deprecation
+- [[`791df9f`](https://github.com/evaneliasyoung/phex/commit/791df9f)] ci: :construction_worker: combine lint/format/vet into one job
+- [[`a8ff570`](https://github.com/evaneliasyoung/phex/commit/a8ff570)] ci: :construction_worker: add format and vet tests to CI
+- [[`ad3811f`](https://github.com/evaneliasyoung/phex/commit/ad3811f)] build: :wrench: upgrade go to `1.26.3`
+- [[`da5f116`](https://github.com/evaneliasyoung/phex/commit/da5f116)] build: :arrow_up: upgrade all dependencies
+
 ## 0.2.3
 
 > 2026-05-04

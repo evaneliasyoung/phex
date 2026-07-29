@@ -4,8 +4,19 @@ import (
 	"fmt"
 	"image"
 	"sort"
+	"strings"
 
 	"github.com/evaneliasyoung/phex/internal/phaser"
+)
+
+const (
+	// BestHeuristic evaluates every supported heuristic and selects the best result.
+	BestHeuristic         = "best"
+	shortSideFitHeuristic = "short-side-fit"
+	longSideFitHeuristic  = "long-side-fit"
+	areaFitHeuristic      = "area-fit"
+	bottomLeftHeuristic   = "bottom-left"
+	contactPointHeuristic = "contact-point"
 )
 
 type PackedSprite struct {
@@ -23,17 +34,14 @@ func contains(a, b image.Rectangle) bool {
 	return a.Min.X <= b.Min.X && a.Min.Y <= b.Min.Y && a.Max.X >= b.Max.X && a.Max.Y >= b.Max.Y
 }
 
-func PackSprites(sprites []*Sprite, maxSize, padding int) ([]*PackedSprite, []*Sheet, error) {
+func PackSprites(sprites []*Sprite, options PackOptions) ([]*PackedSprite, []*Sheet, error) {
 	variants := [][]*Sprite{
 		sortSprites(sprites, lessByMaxSideThenArea),
 		sortSprites(sprites, lessByAreaThenMaxSide),
 	}
-	heuristics := []maxRectsHeuristic{
-		maxRectsShortSideFit,
-		maxRectsLongSideFit,
-		maxRectsAreaFit,
-		maxRectsBottomLeft,
-		maxRectsContactPoint,
+	heuristics, err := maxRectsHeuristics(options.Heuristic)
+	if err != nil {
+		return nil, nil, err
 	}
 	strategies := []func([]*Sprite, int, int, maxRectsHeuristic) ([]*PackedSprite, []*Sheet, error){
 		packMaxRectsNextFit,
@@ -51,7 +59,7 @@ func PackSprites(sprites []*Sprite, maxSize, padding int) ([]*PackedSprite, []*S
 	for _, variant := range variants {
 		for _, heuristic := range heuristics {
 			for _, strategy := range strategies {
-				packed, sheets, err := strategy(variant, maxSize, padding, heuristic)
+				packed, sheets, err := strategy(variant, options.MaxSize, options.Padding, heuristic)
 				if err != nil {
 					return nil, nil, err
 				}
@@ -68,6 +76,31 @@ func PackSprites(sprites []*Sprite, maxSize, padding int) ([]*PackedSprite, []*S
 		return nil, nil, fmt.Errorf("failed to pack sprites")
 	}
 	return bestPacked, bestSheets, nil
+}
+
+func maxRectsHeuristics(value string) ([]maxRectsHeuristic, error) {
+	switch strings.ToLower(value) {
+	case BestHeuristic:
+		return []maxRectsHeuristic{
+			maxRectsShortSideFit,
+			maxRectsLongSideFit,
+			maxRectsAreaFit,
+			maxRectsBottomLeft,
+			maxRectsContactPoint,
+		}, nil
+	case shortSideFitHeuristic:
+		return []maxRectsHeuristic{maxRectsShortSideFit}, nil
+	case longSideFitHeuristic:
+		return []maxRectsHeuristic{maxRectsLongSideFit}, nil
+	case areaFitHeuristic:
+		return []maxRectsHeuristic{maxRectsAreaFit}, nil
+	case bottomLeftHeuristic:
+		return []maxRectsHeuristic{maxRectsBottomLeft}, nil
+	case contactPointHeuristic:
+		return []maxRectsHeuristic{maxRectsContactPoint}, nil
+	default:
+		return nil, fmt.Errorf("unknown packing heuristic %q; expected best, short-side-fit, long-side-fit, area-fit, bottom-left, or contact-point", value)
+	}
 }
 
 func packMaxRectsNextFit(sprites []*Sprite, maxSize, padding int, heuristic maxRectsHeuristic) ([]*PackedSprite, []*Sheet, error) {

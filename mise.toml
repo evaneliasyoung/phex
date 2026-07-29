@@ -1,0 +1,44 @@
+[tools]
+go = "1.26.5"
+"go:golang.org/x/vuln/cmd/govulncheck" = "latest"
+golangci-lint = "2"
+typos = "latest"
+
+[tasks.deps]
+run = "go mod download"
+
+[tasks.tidy]
+run = "go mod tidy"
+
+[tasks.format]
+run = [
+    "gofmt -s -w .",
+    "typos -w"
+]
+
+[tasks.clean]
+run = "go clean"
+
+[tasks.vet]
+run = "go vet ./..."
+
+[tasks.vuln]
+run = "govulncheck ./..."
+
+[tasks.lint]
+run = "golangci-lint-v2 run --path-mode=abs --show-stats=true --output.text.path=stdout"
+
+[tasks.test]
+run = "go test . ./cmd/... ./internal/... -coverprofile=coverage.out"
+
+[tasks.e2e]
+run = "go test ./e2e -count=1"
+
+[tasks.check]
+run = ["gofmt -l .", "typos", { task = "vet" }, { task = "test" }]
+
+[tasks.build]
+run = "go build ."
+
+[tasks.run]
+run = "go run ."

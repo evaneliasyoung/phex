@@ -29,9 +29,9 @@ func TestLoadAndTrimReturnsTrimmedSprite(t *testing.T) {
 	path := filepath.Join(dir, "sprite.png")
 	writePNG(t, path, img)
 
-	sprites, err := pack.LoadAndTrim(dir, []string{path})
+	sprites, err := pack.LoadImages(dir, []string{path}, pack.DefaultPackOptions())
 	if err != nil {
-		t.Fatalf("LoadAndTrim returned error: %v", err)
+		t.Fatalf("LoadImages returned error: %v", err)
 	}
 	if len(sprites) != 1 {
 		t.Fatalf("expected 1 sprite, got %d", len(sprites))
@@ -73,9 +73,9 @@ func TestLoadAndTrimTransparentImage(t *testing.T) {
 	path := filepath.Join(dir, "empty.png")
 	writePNG(t, path, img)
 
-	sprites, err := pack.LoadAndTrim(dir, []string{path})
+	sprites, err := pack.LoadImages(dir, []string{path}, pack.DefaultPackOptions())
 	if err != nil {
-		t.Fatalf("LoadAndTrim returned error: %v", err)
+		t.Fatalf("LoadImages returned error: %v", err)
 	}
 	if len(sprites) != 1 {
 		t.Fatalf("expected 1 sprite, got %d", len(sprites))
@@ -109,6 +109,68 @@ func TestLoadAndTrimTransparentImage(t *testing.T) {
 	}
 }
 
+func TestLoadImagesWithoutTrimmingKeepsTransparentBorders(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	img.SetNRGBA(1, 1, color.NRGBA{R: 255, A: 255})
+
+	path := filepath.Join(dir, "sprite.png")
+	writePNG(t, path, img)
+
+	options := pack.DefaultPackOptions()
+	options.Trim = false
+	sprites, err := pack.LoadImages(dir, []string{path}, options)
+	if err != nil {
+		t.Fatalf("LoadImages returned error: %v", err)
+	}
+
+	sprite := sprites[0]
+	want := image.Rect(0, 0, 4, 4)
+	if sprite.Trimmed.Bounds() != want {
+		t.Fatalf("expected untrimmed bounds %v, got %v", want, sprite.Trimmed.Bounds())
+	}
+	if sprite.TrimBounds != want {
+		t.Fatalf("expected untrimmed source bounds %v, got %v", want, sprite.TrimBounds)
+	}
+	if sprite.WasTrimmed {
+		t.Fatal("expected sprite not to be trimmed")
+	}
+	if got, want := sprite.Hash, hashNRGBA(sprite.Trimmed); got != want {
+		t.Fatalf("unexpected hash: got %s, want %s", got, want)
+	}
+}
+
+func TestLoadImagesTrimsPixelsBelowThreshold(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 1))
+	img.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 1})
+	img.SetNRGBA(1, 0, color.NRGBA{G: 255, A: 2})
+
+	path := filepath.Join(dir, "sprite.png")
+	writePNG(t, path, img)
+
+	options := pack.DefaultPackOptions()
+	options.TrimThreshold = 2
+	sprites, err := pack.LoadImages(dir, []string{path}, options)
+	if err != nil {
+		t.Fatalf("LoadImages returned error: %v", err)
+	}
+
+	if got, want := sprites[0].TrimBounds, image.Rect(1, 0, 2, 1); got != want {
+		t.Fatalf("expected trim bounds %v, got %v", want, got)
+	}
+}
+
+func TestPackOptionsRejectsInvalidTrimThreshold(t *testing.T) {
+	for _, threshold := range []int{0, 256} {
+		options := pack.DefaultPackOptions()
+		options.TrimThreshold = threshold
+		if err := options.Validate(); err == nil {
+			t.Fatalf("expected threshold %d to be rejected", threshold)
+		}
+	}
+}
+
 func TestDedupeWithMap(t *testing.T) {
 	sprites := []*pack.Sprite{
 		{Name: "first", Hash: "hash-1"},
@@ -139,6 +201,15 @@ func TestDedupeWithMap(t *testing.T) {
 	}
 }
 
+func TestIdentityAliasMap(t *testing.T) {
+	sprites := []*pack.Sprite{{Name: "first"}, {Name: "second"}}
+	aliases := pack.IdentityAliasMap(sprites)
+
+	if aliases["first"] != "first" || aliases["second"] != "second" {
+		t.Fatalf("expected identity aliases, got %#v", aliases)
+	}
+}
+
 func TestLoadAndTrimHashesIncludeImageDimensions(t *testing.T) {
 	dir := t.TempDir()
 
@@ -161,9 +232,9 @@ func TestLoadAndTrimHashesIncludeImageDimensions(t *testing.T) {
 	writePNG(t, oneByFourPath, oneByFour)
 	writePNG(t, twoByTwoPath, twoByTwo)
 
-	sprites, err := pack.LoadAndTrim(dir, []string{oneByFourPath, twoByTwoPath})
+	sprites, err := pack.LoadImages(dir, []string{oneByFourPath, twoByTwoPath}, pack.DefaultPackOptions())
 	if err != nil {
-		t.Fatalf("LoadAndTrim returned error: %v", err)
+		t.Fatalf("LoadImages returned error: %v", err)
 	}
 	if len(sprites) != 2 {
 		t.Fatalf("expected 2 sprites, got %d", len(sprites))
