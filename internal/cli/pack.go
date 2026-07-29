@@ -60,7 +60,7 @@ func findImageFiles(root string) ([]string, error) {
 	return files, nil
 }
 
-func RunPack(inputDir, outputDir, packName string, maxSize, padding int) error {
+func RunPack(inputDir, outputDir, packName string, options pack.PackOptions) error {
 	files, err := findImageFiles(inputDir)
 	if err != nil {
 		return fmt.Errorf("failed to list input directory: %w", err)
@@ -81,14 +81,18 @@ func RunPack(inputDir, outputDir, packName string, maxSize, padding int) error {
 		return fmt.Errorf("failed to create output directory: %w", err)
 	}
 
-	sprites, err := pack.LoadAndTrim(inputDir, files)
+	sprites, err := pack.LoadImages(inputDir, files, options.Trim)
 	if err != nil {
 		return fmt.Errorf("failed to load input images: %w", err)
 	}
 
-	deduped, aliasMap := pack.DedupeWithMap(sprites)
+	deduped := sprites
+	aliasMap := pack.IdentityAliasMap(sprites)
+	if options.Dedupe {
+		deduped, aliasMap = pack.DedupeWithMap(sprites)
+	}
 
-	packed, sheets, err := pack.PackSprites(deduped, maxSize, padding)
+	packed, sheets, err := pack.PackSprites(deduped, options)
 	if err != nil {
 		return fmt.Errorf("failed to pack sprites: %w", err)
 	}

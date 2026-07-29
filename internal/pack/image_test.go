@@ -109,6 +109,35 @@ func TestLoadAndTrimTransparentImage(t *testing.T) {
 	}
 }
 
+func TestLoadImagesWithoutTrimmingKeepsTransparentBorders(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	img.SetNRGBA(1, 1, color.NRGBA{R: 255, A: 255})
+
+	path := filepath.Join(dir, "sprite.png")
+	writePNG(t, path, img)
+
+	sprites, err := pack.LoadImages(dir, []string{path}, false)
+	if err != nil {
+		t.Fatalf("LoadImages returned error: %v", err)
+	}
+
+	sprite := sprites[0]
+	want := image.Rect(0, 0, 4, 4)
+	if sprite.Trimmed.Bounds() != want {
+		t.Fatalf("expected untrimmed bounds %v, got %v", want, sprite.Trimmed.Bounds())
+	}
+	if sprite.TrimBounds != want {
+		t.Fatalf("expected untrimmed source bounds %v, got %v", want, sprite.TrimBounds)
+	}
+	if sprite.WasTrimmed {
+		t.Fatal("expected sprite not to be trimmed")
+	}
+	if got, want := sprite.Hash, hashNRGBA(sprite.Trimmed); got != want {
+		t.Fatalf("unexpected hash: got %s, want %s", got, want)
+	}
+}
+
 func TestDedupeWithMap(t *testing.T) {
 	sprites := []*pack.Sprite{
 		{Name: "first", Hash: "hash-1"},
@@ -136,6 +165,15 @@ func TestDedupeWithMap(t *testing.T) {
 
 	if alias["third"] != "third" {
 		t.Fatalf("expected alias for 'third' to be 'third', got %q", alias["third"])
+	}
+}
+
+func TestIdentityAliasMap(t *testing.T) {
+	sprites := []*pack.Sprite{{Name: "first"}, {Name: "second"}}
+	aliases := pack.IdentityAliasMap(sprites)
+
+	if aliases["first"] != "first" || aliases["second"] != "second" {
+		t.Fatalf("expected identity aliases, got %#v", aliases)
 	}
 }
 

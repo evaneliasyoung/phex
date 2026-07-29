@@ -106,8 +106,11 @@ func TestSaveOutputFramesLineUpWithMultipleSpritesOnSheet(t *testing.T) {
 		newPatternSprite("green", image.Rect(0, 0, 5, 6), image.Rect(2, 1, 4, 5), color.NRGBA{G: 255, A: 255}),
 		newPatternSprite("blue", image.Rect(0, 0, 4, 4), image.Rect(0, 0, 2, 3), color.NRGBA{B: 255, A: 255}),
 	}
+	opts := pack.DefaultPackOptions()
+	opts.MaxSize = 16
+	opts.Padding = 1
 
-	_, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, 16, 1)
+	_, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, opts)
 	if err != nil {
 		t.Fatalf("PackSprites returned error: %v", err)
 	}
@@ -126,8 +129,11 @@ func TestSaveOutputFramesLineUpAcrossMultipleSheets(t *testing.T) {
 		newPatternSprite("wide-blue", image.Rect(0, 0, 4, 2), image.Rect(0, 0, 4, 2), color.NRGBA{B: 255, A: 255}),
 		newPatternSprite("small-yellow", image.Rect(0, 0, 3, 3), image.Rect(0, 0, 2, 2), color.NRGBA{R: 255, G: 255, A: 255}),
 	}
+	opts := pack.DefaultPackOptions()
+	opts.MaxSize = 4
+	opts.Padding = 0
 
-	packed, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, 4, 0)
+	packed, sheets, err := assertSavedAtlasFramesLineUp(t, sprites, opts)
 	if err != nil {
 		t.Fatalf("PackSprites returned error: %v", err)
 	}
@@ -139,12 +145,12 @@ func TestSaveOutputFramesLineUpAcrossMultipleSheets(t *testing.T) {
 	}
 }
 
-func assertSavedAtlasFramesLineUp(t *testing.T, sprites []*pack.Sprite, maxSize, padding int) ([]*pack.PackedSprite, []*pack.Sheet, error) {
+func assertSavedAtlasFramesLineUp(t *testing.T, sprites []*pack.Sprite, options pack.PackOptions) ([]*pack.PackedSprite, []*pack.Sheet, error) {
 	t.Helper()
 
 	dir := t.TempDir()
 
-	packed, sheets, err := pack.PackSprites(sprites, maxSize, padding)
+	packed, sheets, err := pack.PackSprites(sprites, options)
 	if err != nil {
 		return nil, nil, err
 	}

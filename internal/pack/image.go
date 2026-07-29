@@ -26,6 +26,11 @@ type Sprite struct {
 }
 
 func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
+	return LoadImages(root, paths, true)
+}
+
+// LoadImages loads images from paths and optionally trims transparent borders.
+func LoadImages(root string, paths []string, trim bool) ([]*Sprite, error) {
 	var sprites []*Sprite
 	for _, path := range paths {
 		f, err := os.Open(path)
@@ -41,7 +46,10 @@ func LoadAndTrim(root string, paths []string) ([]*Sprite, error) {
 		nrgba := image.NewNRGBA(img.Bounds())
 		draw.Draw(nrgba, nrgba.Bounds(), img, img.Bounds().Min, draw.Src)
 
-		trimmed, bounds, wasTrimmed := trimNRGBA(nrgba)
+		trimmed, bounds, wasTrimmed := nrgba, nrgba.Bounds(), false
+		if trim {
+			trimmed, bounds, wasTrimmed = trimNRGBA(nrgba)
+		}
 		hash := hashImage(trimmed)
 
 		rel, err := filepath.Rel(root, path)
@@ -128,6 +136,15 @@ func DedupeWithMap(sprites []*Sprite) ([]*Sprite, map[string]string) {
 		unique = append(unique, s)
 	}
 	return unique, alias
+}
+
+// IdentityAliasMap maps every sprite name to itself for non-deduplicated atlases.
+func IdentityAliasMap(sprites []*Sprite) map[string]string {
+	aliases := make(map[string]string, len(sprites))
+	for _, s := range sprites {
+		aliases[s.Name] = s.Name
+	}
+	return aliases
 }
 
 var supportedImage = matchers.Map{
