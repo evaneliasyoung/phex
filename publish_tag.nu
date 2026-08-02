@@ -1,7 +1,7 @@
 #!/usr/bin/env nu
 
 def main [new_ver: string] {
-  let cur_ver = git tag | lines | last | str replace -r "^v" ""
+  let cur_ver = open Cargo.toml | get package.version
 
   print $"v($cur_ver) -> v($new_ver)"
 
@@ -14,10 +14,11 @@ def main [new_ver: string] {
   git merge dev --no-ff --no-commit
 
   # Replace in files
-  let path = "./internal/root.go"
+  let path = "./Cargo.toml"
   open -r $path
-    | str replace $"\"($cur_ver)\"" $"\"($new_ver)\""
+    | str replace $"version = \"($cur_ver)\"" $"version = \"($new_ver)\""
     | save -f $path
+  cargo check
 
   # Commit
   let commit_message = $"chore: :bookmark: v($new_ver)"

@@ -6,7 +6,7 @@ on:
     branches-ignore:
       - main
     tags:
-      - "v*.*.*"
+      - "v[0-9]+.[0-9]+.[0-9]+"
   pull_request:
     branches-ignore:
       - main
@@ -22,23 +22,25 @@ jobs:
       - name: checkout
         uses: actions/checkout@v5
 
-      - name: setup go
-        uses: actions/setup-go@v6
+      - name: setup rust
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
-          go-version: stable
+          components: rustfmt, clippy
 
-      - name: lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: latest
+      - name: cache
+        uses: Swatinem/rust-cache@v2
 
       - name: format
-        run: gofmt -l .
+        run: cargo fmt --check
 
-      - name: vet
-        run: go vet ./...
+      - name: spelling
+        uses: crate-ci/typos@v1.52.2
+
+      - name: clippy
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
 
   test:
+    if: ${{ github.event_name != 'push' || github.ref_type != 'tag' }}
     needs: lint
     strategy:
       matrix:
@@ -49,25 +51,88 @@ jobs:
       - name: checkout
         uses: actions/checkout@v5
 
-      - name: setup go
-        uses: actions/setup-go@v6
+      - name: setup rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: test
+        run: cargo test --all-targets --locked
+
+  build:
+    if: ${{ github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted }}
+    needs: lint
+    strategy:
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: phex-windows-x86_64.exe
+            binary: target/x86_64-pc-windows-msvc/release/phex.exe
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            artifact: phex-macos-x86_64
+            binary: target/x86_64-apple-darwin/release/phex
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            artifact: phex-macos-aarch64
+            binary: target/aarch64-apple-darwin/release/phex
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: phex-linux-x86_64
+            binary: target/x86_64-unknown-linux-gnu/release/phex
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            artifact: phex-linux-aarch64
+            binary: target/aarch64-unknown-linux-gnu/release/phex
+
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v5
+
+      - name: setup rust
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
-          go-version: stable
+          targets: ${{ matrix.target }}
 
-      - name: run tests
-        run: go test ./... -coverprofile=c.out
+      - name: test
+        run: cargo test --all-targets --locked --target ${{ matrix.target }}
 
-      - name: generate coverage html
-        if: matrix.os == 'ubuntu-latest'
-        run: go tool cover -html=c.out -o coverage.html
+      - name: build
+        run: cargo build --release --locked --target ${{ matrix.target }}
 
-      - name: upload coverage artifacts
-        if: matrix.os == 'ubuntu-latest'
+      - name: stage artifact
+        shell: bash
+        run: cp "${{ matrix.binary }}" "${{ matrix.artifact }}"
+
+      - name: upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: go-coverage
-          path: |
-            c.out
-            coverage.html
-          retention-days: 7
-          compression-level: 9
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: phex-*
+          merge-multiple: true
+
+      - name: generate checksums
+        working-directory: artifacts
+        run: sha256sum phex-* > checksums.txt
+
+      - name: release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          files: artifacts/*

@@ -17,9 +17,8 @@ def pairwise [empty_head: bool]: list -> list<list> {
 }
 
 def get_tags []: nothing -> list<string> {
-  git show-ref --tags
-    | str replace -arm '[0-9a-f]+\s+refs/tags/(?<tag>.*)' '$tag'
-    | split row "\n"
+  git tag --sort=version:refname
+    | lines
 }
 
 def get_commits_between_tags [start: string, end: string] {

@@ -1,128 +1,88 @@
 # phex
 
-**Phex — Phaser Texture Manager.**
-A Go CLI that packs **Phaser 3** sprite atlases from individual images _and_ unpacks existing atlases back into frames.
-
----
+**Phex - Phaser Texture Manager.** A cross-platform Rust CLI that packs images into Phaser 3 multi-atlases and unpacks atlases into individual frames.
 
 ## Features
 
-- **Pack** a directory of sprites into a single atlas image + Phaser 3 JSON.
-- **Unpack** a Phaser 3 atlas (`.json`) into individual frame images.
-- ✂️ **Trim** transparent borders when packing.
-- 🧰 **Dedupe** identical frames when packing.
-- 📐 **Efficient bin-packing** to minimize atlas size.
-- ⚙️ **Fast + concurrent** for big batches (hundreds to thousands of images).
-- 🎯 Focused on **Phaser 3 (Matter)** pipelines.
-
----
+- Packs GIF, JPEG, PNG, BMP, TIFF, and WebP images.
+- Writes lossless WebP sheets and Phaser 3 multi-atlas JSON.
+- Trims transparent borders and deduplicates identical frames.
+- Uses `binpack2d` MaxRects packing with five selectable heuristics.
+- Unpacks frames concurrently while preserving subdirectories.
+- Runs natively on Windows, macOS, and Linux.
 
 ## Installation
 
-Build locally:
+Download a release binary, or build from source with Rust 1.99.1 or newer:
 
 ```bash
 git clone https://github.com/evaneliasyoung/phex.git
 cd phex
-go build -o phex .
+cargo build --release
 ```
 
-Or install directly:
+The executable is written to `target/release/phex` (`phex.exe` on Windows). To install from the repository:
 
 ```bash
-go install github.com/evaneliasyoung/phex@latest
+cargo install --path .
 ```
 
-> On first use, ensure `$GOPATH/bin` (or your Go bin dir) is on your `PATH`.
-
----
+Release binaries for macOS and Linux may need executable permission after downloading: `chmod +x phex`.
 
 ## Usage
 
-### Pack
-
-Create an atlas (image + JSON) from a folder of sprites:
+Create an atlas from a directory of images:
 
 ```bash
 phex pack <input-dir> -o <out-dir>
 ```
 
-### Unpack
-
-Extract frames from a Phaser atlas JSON:
+Extract frames from an atlas:
 
 ```bash
 phex unpack <atlas.json> -o <out-dir>
 ```
 
----
+### Pack Flags
 
-## Flags
+| Flag                   | Description                                                                              | Default    |
+| ---------------------- | ---------------------------------------------------------------------------------------- | ---------- |
+| `-o, --output <dir>`   | Output directory                                                                         | `./output` |
+| `-n, --name <base>`    | Atlas and sheet base name                                                                | `atlas`    |
+| `-m, --maxsize <size>` | Maximum square sheet size, up to 16384                                                   | `2048`     |
+| `-p, --padding <px>`   | Padding between sprites                                                                  | `1`        |
+| `--no-trim`            | Keep transparent borders                                                                 | disabled   |
+| `--trim-threshold <n>` | Minimum visible alpha from 1 to 255                                                      | `1`        |
+| `--no-dedupe`          | Keep identical sprites separate                                                          | disabled   |
+| `--no-progress`        | Disable TTY progress bars                                                                | disabled   |
+| `--heuristic <name>`   | `best`, `short-side-fit`, `long-side-fit`, `area-fit`, `bottom-left`, or `contact-point` | `best`     |
 
-Common flags
+### Unpack Flags
 
-| Flag                 | Description      | Default                                   |
-| -------------------- | ---------------- | ----------------------------------------- |
-| `-o, --output <dir>` | Output directory | for `pack`: `./output`, for `unpack`: `.` |
+| Flag                  | Description               | Default                               |
+| --------------------- | ------------------------- | ------------------------------------- |
+| `-o, --output <dir>`  | Output directory          | directory beside the atlas            |
+| `-w, --workers <num>` | Concurrent workers        | twice available parallelism, up to 32 |
+| `--no-progress`       | Disable TTY progress bars | disabled                              |
 
-Unpack flags
+## Compatibility And Safety
 
-| Flag                  | Description                  | Default                  |
-| --------------------- | ---------------------------- | ------------------------ |
-| `-w, --workers <num>` | Number of concurrent workers | 2×Thread Count, up to 32 |
-| `--no-progress`       | Disable progress bars        | disabled if non-TTY      |
+- Generated frame names use `/` separators and omit their original extension.
+- Unpacked frames are always PNG files.
+- Rotated atlas frames are not supported.
+- Frame, texture, and atlas names must be portable across Windows, macOS, and Linux.
+- The pack output directory must be outside the input tree to prevent source-file overwrite and recursive ingestion.
+- Absolute paths, parent traversal, reserved Windows names, duplicate outputs, invalid geometry, and dimensions that cannot fit in the platform address space are rejected. Large inputs require sufficient available memory.
+- Sheets are named `<name>-0.webp`, `<name>-1.webp`, and so on. Files are staged before replacement, but replacing an existing atlas is not atomic: an interruption can leave its JSON and sheets out of sync. After publication, obsolete numbered sheets for the same atlas are removed.
 
-Pack-specific:
+Encoded WebP bytes and valid sprite placement may change between versions. The supported compatibility contract is the CLI, atlas JSON name, Phaser schema, and reconstructed RGBA pixels.
 
-| Flag                   | Description                                                                                                 | Default  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | -------- |
-| `-m, --maxsize <size>` | Maximum texture sheet size (as a square)                                                                    | `2048`   |
-| `-p, --padding <px>`   | Padding pixels between sprites in the sheet; 0 may cause edge bleed                                         | `1`      |
-| `-n, --name <base>`    | The name of the sprite sheets and the atlas file (e.g., `atlas.json`, `atlas.webp`)                         | `atlas`  |
-| `--no-trim`            | Keep transparent borders around sprites                                                                     | disabled |
-| `--trim-threshold <n>` | Alpha values below this are transparent when trimming; must be from `1` to `255`                            | `1`      |
-| `--no-dedupe`          | Keep identical sprites as separate frames                                                                   | disabled |
-| `--heuristic <name>`   | Packing heuristic: `best`, `short-side-fit`, `long-side-fit`, `area-fit`, `bottom-left`, or `contact-point` | `best`   |
-
----
-
-## Examples
+## Development
 
 ```bash
-# Unpack textures to ./sprites_output/*.png
-phex unpack assets/sprites.json -o sprites_output
-
-# Use 8 workers regardless of CPU count
-phex unpack assets/sprites.json --workers 8
-
-# Pack textures to ./atlas/atlas.json
-phex pack sprites -o .
-
-# Pack textures to ./items/atlas.json
-phex pack sprites -o ./items
-
-# Pack textures to ./rooms/coffee.json with a larger maximum sheet size
-phex pack sprites -o ./rooms -n coffee -m 4096
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-targets --locked
 ```
 
----
-
-## Compatibility
-
-- **Input (pack):** GIF/JPEG/PNG/BMP/TIFF/WebP (subfolders supported).
-- **Output (pack):** atlas image (`.webp`) + Phaser 3 JSON.
-- **Input (unpack):** Phaser-compatible atlas JSON (Phex/TexturePacker style).
-- **Output (unpack):** individual `.png` frames.
-
----
-
-## Dependencies
-
-| Package                                                          | Purpose                 | License      |
-| ---------------------------------------------------------------- | ----------------------- | ------------ |
-| [`gen2brain/webp`](https://pkg.go.dev/github.com/gen2brain/webp) | WebP encoder            | MIT          |
-| [`h2non/filetype`](https://pkg.go.dev/github.com/h2non/filetype) | Determine file types    | MIT          |
-| [`spf13/cobra`](https://pkg.go.dev/github.com/spf13/cobra)       | CLI framework           | Apache-2.0   |
-| [`vbauerster/mpb`](https://pkg.go.dev/github.com/vbauerster/mpb) | Progress bars           | Unlicense    |
-| [`golang.org/x/image`](https://pkg.go.dev/golang.org/x/image)    | GIF, TIFF, WebP decoder | BSD-3-Clause |
-| [`golang.org/x/term`](https://pkg.go.dev/golang.org/x/term)      | TTY determination       | BSD-3-Clause |
+The test matrix runs on Windows, macOS, and Linux and includes pixel-exact end-to-end round trips.

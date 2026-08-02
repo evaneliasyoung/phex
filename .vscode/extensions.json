@@ -1,6 +1,6 @@
 {
   "recommendations": [
-    "golang.go",
+    "rust-lang.rust-analyzer",
     "vivaxy.vscode-conventional-commits"
   ]
 }

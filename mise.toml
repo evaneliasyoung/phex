@@ -1,44 +1,31 @@
 [tools]
-go = "1.26.5"
-"go:golang.org/x/vuln/cmd/govulncheck" = "latest"
-golangci-lint = "2"
+rust = "1.99.1"
+"cargo:cargo-audit" = "latest"
 typos = "latest"
 
 [tasks.deps]
-run = "go mod download"
-
-[tasks.tidy]
-run = "go mod tidy"
+run = "cargo fetch --locked"
 
 [tasks.format]
-run = [
-    "gofmt -s -w .",
-    "typos -w"
-]
+run = ["cargo fmt", "typos -w"]
 
 [tasks.clean]
-run = "go clean"
-
-[tasks.vet]
-run = "go vet ./..."
+run = "cargo clean"
 
 [tasks.vuln]
-run = "govulncheck ./..."
+run = "cargo audit"
 
 [tasks.lint]
-run = "golangci-lint-v2 run --path-mode=abs --show-stats=true --output.text.path=stdout"
+run = "cargo clippy --all-targets --all-features -- -D warnings"
 
 [tasks.test]
-run = "go test . ./cmd/... ./internal/... -coverprofile=coverage.out"
-
-[tasks.e2e]
-run = "go test ./e2e -count=1"
+run = "cargo test --all-targets --locked"
 
 [tasks.check]
-run = ["gofmt -l .", "typos", { task = "vet" }, { task = "test" }]
+run = ["cargo fmt --check", "typos", { task = "lint" }, { task = "test" }]
 
 [tasks.build]
-run = "go build ."
+run = "cargo build --release --locked"
 
 [tasks.run]
-run = "go run ."
+run = "cargo run --"
