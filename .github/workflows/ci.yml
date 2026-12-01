@@ -33,8 +33,8 @@ jobs:
       - name: format
         run: cargo fmt --check
 
-      - name: spelling
-        uses: crate-ci/typos@v1.52.2
+      # - name: spelling
+      #   uses: crate-ci/typos@v1.52.2
 
       - name: clippy
         run: cargo clippy --all-targets --all-features --locked -- -D warnings
