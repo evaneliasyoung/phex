@@ -5,7 +5,7 @@ edition = "2024"
 license = "LGPL-3.0-only"
 description = "Pack and unpack Phaser 3 sprite atlases"
 repository = "https://github.com/evaneliasyoung/phex"
-rust-version = "1.99.1"
+rust-version = "1.101.0"
 
 [dependencies]
 anyhow = "1.0"

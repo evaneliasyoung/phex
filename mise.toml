@@ -1,5 +1,5 @@
 [tools]
-rust = "1.99.1"
+rust = "latest"
 "cargo:cargo-audit" = "latest"
 typos = "latest"
 

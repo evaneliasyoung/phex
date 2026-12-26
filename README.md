@@ -13,7 +13,7 @@
 
 ## Installation
 
-Download a release binary, or build from source with Rust 1.99.1 or newer:
+Download a release binary, or build from source with Rust 1.101.0 or newer:
 
 ```bash
 git clone https://github.com/evaneliasyoung/phex.git
