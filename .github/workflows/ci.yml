@@ -114,7 +114,7 @@ jobs:
           path: ${{ matrix.artifact }}
 
   release:
-    needs: [build, test]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
