@@ -47,6 +47,7 @@ pub(crate) fn run(
         .context("failed to create unpack worker pool")?;
     let input_dir = atlas_path
         .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."))
         .canonicalize()
         .with_context(|| {

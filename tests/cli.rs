@@ -101,6 +101,32 @@ fn rejects_atlas_path_traversal() {
 }
 
 #[test]
+fn unpacks_bare_atlas_filename_into_default_directory() {
+    let work = tempfile::tempdir().unwrap();
+    let input = work.path().join("input");
+    fs::create_dir(&input).unwrap();
+    let sprite = image::RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255]));
+    sprite.save(input.join("sprite.png")).unwrap();
+
+    command()
+        .current_dir(work.path())
+        .args(["pack", "input", "-o", "."])
+        .assert()
+        .success();
+
+    command()
+        .current_dir(work.path())
+        .args(["unpack", "atlas.json"])
+        .assert()
+        .success();
+
+    let extracted = image::open(work.path().join("atlas/sprite.png"))
+        .unwrap()
+        .into_rgba8();
+    assert_eq!(extracted, sprite);
+}
+
+#[test]
 fn pack_without_progress_prints_a_single_completion_summary() {
     let work = tempfile::tempdir().unwrap();
     let input = work.path().join("input");
