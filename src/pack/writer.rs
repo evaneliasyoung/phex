@@ -13,7 +13,7 @@ use tempfile::NamedTempFile;
 use super::{PackedSprite, Sprite};
 use super::{Packing, Sheet};
 use crate::{
-    imageutil,
+    imageutil, output,
     phaser::{Atlas, Frame, Rect, Texture},
 };
 
@@ -96,18 +96,13 @@ fn stage_file(
     path: &Path,
     write: impl FnOnce(&mut dyn Write) -> Result<()>,
 ) -> Result<NamedTempFile> {
-    let directory = path
-        .parent()
-        .ok_or_else(|| anyhow::anyhow!("output path has no parent: {}", path.display()))?;
-    let mut temporary = NamedTempFile::new_in(directory)
-        .with_context(|| format!("failed to create temporary file for {}", path.display()))?;
-    {
-        let mut writer = BufWriter::new(temporary.as_file_mut());
+    let temporary = output::stage(path, |file| {
+        let mut writer = BufWriter::new(file);
         write(&mut writer)?;
         writer
             .flush()
-            .with_context(|| format!("failed to flush temporary file for {}", path.display()))?;
-    }
+            .with_context(|| format!("failed to flush temporary file for {}", path.display()))
+    })?;
     temporary
         .as_file()
         .sync_all()

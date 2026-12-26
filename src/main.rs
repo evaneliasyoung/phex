@@ -1,5 +1,6 @@
 mod cli;
 mod imageutil;
+mod output;
 mod pack;
 mod path;
 mod phaser;

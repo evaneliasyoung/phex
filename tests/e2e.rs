@@ -95,6 +95,82 @@ fn names_multiple_sheets_sequentially() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn output_files_respect_umask_and_preserve_existing_modes() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let work = tempfile::tempdir().unwrap();
+    let input = work.path().join("input");
+    fs::create_dir(&input).unwrap();
+    image::RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255]))
+        .save(input.join("sprite.png"))
+        .unwrap();
+
+    for (umask, expected_mode) in [("022", 0o644), ("027", 0o640), ("077", 0o600)] {
+        let atlas_dir = work.path().join(format!("atlas-{umask}"));
+        let atlas = atlas_dir.join("atlas.json");
+        let frames = work.path().join(format!("frames-{umask}"));
+        let outputs = [
+            atlas.clone(),
+            atlas_dir.join("atlas-0.webp"),
+            frames.join("sprite.png"),
+        ];
+        let pack = [
+            "pack".as_ref(),
+            input.as_os_str(),
+            "-o".as_ref(),
+            atlas_dir.as_os_str(),
+        ];
+        let unpack = [
+            "unpack".as_ref(),
+            atlas.as_os_str(),
+            "-o".as_ref(),
+            frames.as_os_str(),
+        ];
+
+        for args in [pack, unpack] {
+            run_with_umask(umask, &args);
+        }
+        for path in &outputs {
+            assert_eq!(
+                fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                expected_mode,
+                "{} with umask {umask}",
+                path.display()
+            );
+            fs::set_permissions(path, fs::Permissions::from_mode(0o664)).unwrap();
+        }
+
+        for args in [pack, unpack] {
+            run_with_umask("077", &args);
+        }
+        for path in &outputs {
+            assert_eq!(
+                fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                0o664,
+                "{} after replacement",
+                path.display()
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+fn run_with_umask(umask: &str, args: &[&std::ffi::OsStr]) {
+    let output = Command::new("sh")
+        .args(["-c", "umask \"$1\" && shift && exec \"$@\"", "sh", umask])
+        .arg(cargo_bin("phex"))
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 fn command() -> Command {
     Command::new(cargo_bin("phex"))
 }

@@ -10,7 +10,7 @@ use image::{
     codecs::png::PngEncoder,
 };
 
-use crate::{path::portable_path, phaser::Frame};
+use crate::{output, path::portable_path, phaser::Frame};
 
 pub(super) fn output_path(output_dir: &Path, filename: &str) -> Result<PathBuf> {
     let mut path = output_dir.join(portable_path(filename)?);
@@ -68,20 +68,18 @@ pub(super) fn unpack_frame(frame: &Frame, sheet: &RgbaImage, output_dir: &Path) 
         )
         .with_context(|| format!("failed to copy pixels for frame {:?}", frame.filename))?;
 
-    let mut temporary = tempfile::NamedTempFile::new_in(parent)
-        .with_context(|| format!("failed to create temporary file in {}", parent.display()))?;
-    PngEncoder::new(temporary.as_file_mut())
-        .write_image(
-            sprite.as_raw(),
-            sprite.width(),
-            sprite.height(),
-            ExtendedColorType::Rgba8,
-        )
-        .with_context(|| format!("failed to encode frame {:?} as PNG", frame.filename))?;
-    temporary
-        .as_file_mut()
-        .flush()
-        .with_context(|| format!("failed to flush frame {:?}", frame.filename))?;
+    let temporary = output::stage(&output_path, |file| {
+        PngEncoder::new(&mut *file)
+            .write_image(
+                sprite.as_raw(),
+                sprite.width(),
+                sprite.height(),
+                ExtendedColorType::Rgba8,
+            )
+            .with_context(|| format!("failed to encode frame {:?} as PNG", frame.filename))?;
+        file.flush()
+            .with_context(|| format!("failed to flush frame {:?}", frame.filename))
+    })?;
     temporary.persist(&output_path).map_err(|error| {
         anyhow::anyhow!(
             "failed to replace output file {}: {}",
